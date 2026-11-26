@@ -76,6 +76,20 @@ function subOpacity() {
   return SUB_OPACITIES.indexOf(v) < 0 ? 100 : v;
 }
 
+function bitrateLabel(kbps) {
+  return kbps >= 1000 ? (kbps / 1000).toFixed(1) + ' Mbps' : Math.round(kbps) + ' kbps';
+}
+
+// "Dolby Vision P8 · HDR10+ · HDR10" from what Plex found in the video stream; "SDR" otherwise.
+function hdrLabel(v) {
+  const bits = [];
+  if (v.DOVIPresent) bits.push('Dolby Vision' + (v.DOVIProfile != null ? ' P' + v.DOVIProfile : ''));
+  if (v.HDR10PlusPresent) bits.push('HDR10+');
+  if (v.colorTrc === 'smpte2084') bits.push('HDR10');
+  else if (v.colorTrc === 'arib-std-b67') bits.push('HLG');
+  return bits.join(' · ') || 'SDR';
+}
+
 function delayLabel(ms) {
   return (ms > 0 ? '+' : ms < 0 ? '−' : '') + (Math.abs(ms) / 1000).toFixed(1) + 's';
 }
@@ -183,6 +197,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     btn[id].innerHTML = icon;
   });
 
+  const statsEl = h('div', 'stats hidden', el);   // before the panel, so the panel covers it
   const panel = h('div', 'tracks hidden', el);
   const skipEl = h('div', 'skip hidden', el);
   const upnext = h('div', 'upnext hidden', el);
@@ -226,6 +241,10 @@ export function PlayerScreen(initial, { offset = null } = {}) {
   let audioSet = false;
   let textSet = false;
   let opening = 0;          // counts open() calls, so one that was overtaken can tell
+  let statsTimer = 0;
+  let startTook = 0;        // ms from open() to play() for the stream that is playing
+  let stalls = 0;           // times the picture stopped to buffer after it had started
+  let serverSays = '';      // what the server does with each stream of a converted file
   const fileOpts = loadFileOpts(initial.ratingKey);
   el.classList.add('subs-' + SUB_SIZES[subSizeIndex()][0]);
   subs.style.opacity = subOpacity() / 100;
@@ -240,7 +259,10 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       checkMarker();
       if (trackTries) tryTracks();
     },
-    onBuffering(on) { toggleClass(spinner, 'on', on); },
+    onBuffering(on) {
+      if (on && started) stalls++;
+      toggleClass(spinner, 'on', on);
+    },
     onEnd() { finished(); },
     onError(msg) { failed(msg); },
     onSubtitle(text, ms) {
@@ -480,6 +502,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
         mc = await decide();
       }
       if (mc.generalDecisionCode && mc.generalDecisionCode >= 2000) throw new Error(mc.generalDecisionText || 'Server refused to convert this file');
+      serverSays = decisionLabel(mc);
     }
     log('play', mode, item.title, media.container + '/' + media.videoCodec + '/' + (audioStream && audioStream.codec), 'at', clock(atMs));
     // A resumed direct play hands AVPlay the position before prepare, so it fills its buffer
@@ -522,7 +545,9 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     position = atMs;
     toggleClass(el, 'paused', false);
     toggleClass(spinner, 'on', false);
-    log('playing after ' + (Date.now() - t0) + 'ms (' + mode + ')');
+    startTook = Date.now() - t0;
+    log('playing after ' + startTook + 'ms (' + mode + ')');
+    renderStats();
     report('playing');
     startTimeline();
     renderControls();
@@ -580,6 +605,82 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     }
     // Off, or a file we draw ourselves: keep AVPlay's own subtitles quiet.
     return player.selectText(null);
+  }
+
+  // --- Stats for nerds ---------------------------------------------------
+
+  // "video copy · audio transcode (aac)" from the server's answer for a converted file.
+  function decisionLabel(mc) {
+    try {
+      const streams = mc.Metadata[0].Media[0].Part[0].Stream || [];
+      return [[1, 'video'], [2, 'audio']].map(([type, name]) => {
+        const s = streams.find(x => x.streamType === type && x.decision);
+        return s ? name + ' ' + s.decision + (s.decision === 'copy' || !s.codec ? '' : ' (' + s.codec + ')') : '';
+      }).filter(Boolean).join(' · ');
+    } catch (e) { return ''; }
+  }
+
+  function subtitleStatus() {
+    if (!subStream) return 'Off';
+    const name = subtitleLabel(subStream);
+    if (isSidecarText(subStream)) return name + ' · drawn by the app' + (fileOpts.delay ? ' · delay ' + delayLabel(fileOpts.delay) : '');
+    if (mode === 'direct') return name + ' · drawn by ' + (isEmbeddedText(subStream) ? 'AVPlay' : 'nobody (not text)');
+    return name + ' · asked of the server';
+  }
+
+  function statsText() {
+    if (!part) return 'No file yet';
+    const rows = [];
+    const add = (k, v) => { if (v) rows.push(k + ' '.repeat(Math.max(1, 11 - k.length)) + v); };
+    const join = a => a.filter(Boolean).join(' · ');
+    const live = player.stats();
+    const v = streamsOf(part, 1)[0];
+    const name = String(part.file || '').split(/[\\/]/).pop();
+    add('File', join([name.length > 64 ? name.slice(0, 63) + '…' : name]));
+    add('Container', join([media.container, part.size ? (part.size / 1073741824).toFixed(2) + ' GB' : '',
+      media.bitrate ? bitrateLabel(media.bitrate) + ' total' : '']));
+    add('Playback', join([mode === 'direct' ? 'Direct play' : 'Convert (HLS)',
+      fileOpts.mode === 'auto' ? (triedFallback ? 'after direct play failed' : 'auto') : 'forced', live.backend + ' ' + live.state]));
+    if (mode === 'hls') add('Server', serverSays);
+    if (v) {
+      add('Video', join([(v.codec || '').toUpperCase() + (v.profile ? ' ' + v.profile : ''), v.width ? v.width + '×' + v.height : '',
+        v.frameRate ? v.frameRate + ' fps' : '', v.bitDepth ? v.bitDepth + ' bit' : '', v.chromaSubsampling,
+        v.bitrate ? bitrateLabel(v.bitrate) : '']));
+      add('Colour', join([hdrLabel(v), v.colorPrimaries, v.colorTrc, v.colorRange]));
+    }
+    if (live.video) {
+      add('Decoder', join([live.video.fourCC, live.video.Width && live.video.Width + '×' + live.video.Height,
+        live.video.Bit_rate > 0 ? 'bit rate ' + live.video.Bit_rate : '']));
+    }
+    if (audioStream) {
+      add('Audio', join([audioStream.displayTitle || (audioStream.codec || '').toUpperCase(), audioStream.audioChannelLayout,
+        audioStream.samplingRate ? audioStream.samplingRate / 1000 + ' kHz' : '', audioStream.bitrate ? bitrateLabel(audioStream.bitrate) : '']));
+    }
+    if (live.audio) {
+      add('Audio out', join([live.audio.fourCC, live.audio.channels && live.audio.channels + ' ch',
+        live.audio.sample_rate && live.audio.sample_rate + ' Hz', live.audio.bit_rate > 0 ? 'bit rate ' + live.audio.bit_rate : '']));
+    }
+    add('Subtitles', subtitleStatus());
+    add('Position', join([clock(position) + ' / ' + clock(duration),
+      live.buffering != null ? 'buffering ' + live.buffering + '%' : '',
+      live.aheadMs != null ? (live.aheadMs / 1000).toFixed(1) + ' s buffered' : '']));
+    add('Health', join([startTook ? 'started in ' + startTook + ' ms' : '', stalls + (stalls === 1 ? ' stall' : ' stalls'),
+      live.frames ? live.frames.dropped + ' of ' + live.frames.total + ' frames dropped' : '',
+      live.bandwidth && live.bandwidth !== '0' ? 'bandwidth ' + live.bandwidth : '']));
+    return rows.join('\n');
+  }
+
+  function renderStats() {
+    if (!statsTimer) return;
+    setText(statsEl, statsText());
+  }
+
+  // The overlay is on for every file until it is turned off again.
+  function setStats(on) {
+    clearInterval(statsTimer);
+    statsTimer = on ? setInterval(renderStats, 1000) : 0;
+    toggleClass(statsEl, 'hidden', !on);
+    renderStats();
   }
 
   // Start/stop drawing an external subtitle file for the current selection.
@@ -762,6 +863,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       { label: 'Subtitle delay  ' + delayLabel(fileOpts.delay) + (fileOpts.delay ? '  ·  reset' : ''), delayBy: 0 },
       { label: 'Subtitle size  ' + SUB_SIZES[subSizeIndex()][1], size: true },
       { label: 'Subtitle opacity  ' + subOpacity() + '%', opacity: true },
+      { label: 'Stats for nerds  ' + (statsTimer ? 'On' : 'Off'), stats: true },
     ];
   }
 
@@ -794,6 +896,9 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       const next = SUB_OPACITIES[(SUB_OPACITIES.indexOf(subOpacity()) + 1) % SUB_OPACITIES.length];
       subs.style.opacity = next / 100;
       store.set('subOpacity', next);
+    } else if (opt.stats) {
+      setStats(!statsTimer);
+      store.set('statsOn', !!statsTimer);
     }
     panelLists[2] = playbackOptions();
     renderPanel();
@@ -1170,6 +1275,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     clearInterval(timelineTimer);
     clearInterval(upnextTimer);
     clearInterval(cueTimer);
+    clearInterval(statsTimer);
     player.destroy();
     if (mode === 'hls') session.server.stopTranscode(playSession);
     document.documentElement.classList.remove('playing');
@@ -1194,6 +1300,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       setScreenSaver(false);
       document.addEventListener('visibilitychange', onVisibility);
       renderTitles();
+      if (store.get('statsOn', false) && !statsTimer) setStats(true);
       if (!started) start();
     },
     onKey(action) {

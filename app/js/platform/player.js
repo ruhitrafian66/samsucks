@@ -10,6 +10,7 @@ function avplayBackend(container, listener) {
   obj.className = 'av-object';
   container.appendChild(obj);
   let opened = false;
+  let buffered = null;   // percent from the last buffering callback; null when not buffering
 
   const api = {
     // startMs: where playback should begin. Returns whether AVPlay accepted it.
@@ -23,9 +24,9 @@ function avplayBackend(container, listener) {
         try { av.setStreamingProperty('SET_MODE_4K', 'TRUE'); } catch (e) { /* not a UHD panel */ }
       }
       av.setListener({
-        onbufferingstart: () => listener.onBuffering(true),
-        onbufferingprogress: () => {},
-        onbufferingcomplete: () => listener.onBuffering(false),
+        onbufferingstart: () => { buffered = 0; listener.onBuffering(true); },
+        onbufferingprogress: percent => { buffered = Number(percent); },
+        onbufferingcomplete: () => { buffered = null; listener.onBuffering(false); },
         oncurrentplaytime: ms => listener.onTime(ms),
         onstreamcompleted: () => listener.onEnd(),
         onerror: e => listener.onError(String(e)),
@@ -86,6 +87,21 @@ function avplayBackend(container, listener) {
         return true;
       } catch (e) { return false; }
     },
+    // What AVPlay itself reports about the stream it is decoding, for the stats overlay.
+    // Every part is optional: AVPlay answers these only in some states and for some streams.
+    stats() {
+      const out = { backend: 'AVPlay', state: api.state(), buffering: buffered };
+      try {
+        (av.getCurrentStreamInfo() || []).forEach(s => {
+          if (s.type !== 'VIDEO' && s.type !== 'AUDIO') return;
+          let info = null;
+          try { info = JSON.parse(s.extra_info); } catch (e) {}
+          if (info) out[s.type === 'VIDEO' ? 'video' : 'audio'] = info;
+        });
+      } catch (e) {}
+      try { out.bandwidth = av.getStreamingProperty('CURRENT_BANDWIDTH'); } catch (e) {}
+      return out;
+    },
     suspend() { try { av.suspend(); } catch (e) {} },
     restore() { try { av.restore(); } catch (e) {} },
     close() {
@@ -129,6 +145,18 @@ function videoBackend(container, listener) {
     currentAudio() { return null; },
     selectAudio() { return false; },
     selectText(avIndex) { return avIndex == null; },   // nothing to silence; no tracks to pick
+    stats() {
+      const out = { backend: '<video>', state: v.paused ? 'PAUSED' : 'PLAYING', buffering: null };
+      if (v.videoWidth) out.video = { Width: v.videoWidth, Height: v.videoHeight };
+      for (let i = 0; i < v.buffered.length; i++) {
+        if (v.buffered.start(i) <= v.currentTime && v.buffered.end(i) >= v.currentTime) out.aheadMs = (v.buffered.end(i) - v.currentTime) * 1000;
+      }
+      if (v.getVideoPlaybackQuality) {
+        const q = v.getVideoPlaybackQuality();
+        out.frames = { dropped: q.droppedVideoFrames, total: q.totalVideoFrames };
+      }
+      return out;
+    },
     suspend() {},
     restore() {},
     close() { v.removeAttribute('src'); v.load(); },
