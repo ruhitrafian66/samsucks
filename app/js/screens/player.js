@@ -68,6 +68,14 @@ function subSizeIndex() {
   return i < 0 ? 1 : i;
 }
 
+// Opacity of the subtitles the app draws, in percent. Lower lets the picture show through.
+const SUB_OPACITIES = [100, 75, 50, 35];
+
+function subOpacity() {
+  const v = store.get('subOpacity', 100);
+  return SUB_OPACITIES.indexOf(v) < 0 ? 100 : v;
+}
+
 function delayLabel(ms) {
   return (ms > 0 ? '+' : ms < 0 ? '−' : '') + (Math.abs(ms) / 1000).toFixed(1) + 's';
 }
@@ -220,6 +228,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
   let opening = 0;          // counts open() calls, so one that was overtaken can tell
   const fileOpts = loadFileOpts(initial.ratingKey);
   el.classList.add('subs-' + SUB_SIZES[subSizeIndex()][0]);
+  subs.style.opacity = subOpacity() / 100;
   const playSession = uuid();
 
   const player = createPlayer(stage, {
@@ -741,7 +750,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     hideOsd();
   }
 
-  // Third column: settings for this file only, plus subtitle size (all files).
+  // Third column: settings for this file only, plus subtitle size and opacity (all files).
   function playbackOptions() {
     const auto = autoMode() === 'direct' ? 'direct play' : 'convert';
     return [
@@ -752,6 +761,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       { label: 'Subtitles earlier  −0.5s', delayBy: -DELAY_STEP_MS },
       { label: 'Subtitle delay  ' + delayLabel(fileOpts.delay) + (fileOpts.delay ? '  ·  reset' : ''), delayBy: 0 },
       { label: 'Subtitle size  ' + SUB_SIZES[subSizeIndex()][1], size: true },
+      { label: 'Subtitle opacity  ' + subOpacity() + '%', opacity: true },
     ];
   }
 
@@ -780,6 +790,10 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       const next = SUB_SIZES[(subSizeIndex() + 1) % SUB_SIZES.length][0];
       SUB_SIZES.forEach(z => toggleClass(el, 'subs-' + z[0], z[0] === next));
       store.set('subSize', next);
+    } else if (opt.opacity) {
+      const next = SUB_OPACITIES[(SUB_OPACITIES.indexOf(subOpacity()) + 1) % SUB_OPACITIES.length];
+      subs.style.opacity = next / 100;
+      store.set('subOpacity', next);
     }
     panelLists[2] = playbackOptions();
     renderPanel();
