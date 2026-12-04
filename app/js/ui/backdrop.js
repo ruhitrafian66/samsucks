@@ -7,12 +7,19 @@
 // texture over the screen and bilinear filtering produces the smooth blend.
 // One shared instance sits behind every screen; two layers cross-fade.
 import { h } from '../util/dom.js';
+import * as store from '../util/store.js';
 
-const FALLBACK = { topLeft: '1b1f2b', topRight: '0f1118', bottomLeft: '2a1414', bottomRight: '0b0d12' };
+// Off (the default): every screen keeps the theme's grey and yellow background.
+// On: the background takes the colours of the focused item's artwork, as Plex sends them.
+export function artColors() { return store.get('artColors', false); }
+export function setArtColors(on) { store.set('artColors', on); }
+
+// The theme's own background: dark grey with a yellow tint low on the left.
+const FALLBACK = { topLeft: '2e3036', topRight: '1c1e22', bottomLeft: '45360a', bottomRight: '1a1c1f' };
 const DIM = 0.78; // keep text readable on bright posters
 
 function rgb(hex) {
-  const n = parseInt(hex || '0b0d12', 16);
+  const n = parseInt(hex || '1a1c1f', 16);
   return [(n >> 16 & 255) * DIM, (n >> 8 & 255) * DIM, (n & 255) * DIM];
 }
 
@@ -102,7 +109,7 @@ export function useAmbience(initial) {
   if (!shared) shared = new Ambience(document.body.insertBefore(document.createElement('div'), document.body.firstChild));
   let colors = initial || null;
   return {
-    set(c) { colors = c || null; shared.set(colors); },
+    set(c) { colors = (artColors() && c) || initial || null; shared.set(colors); },
     restore() { shared.set(colors); },
   };
 }

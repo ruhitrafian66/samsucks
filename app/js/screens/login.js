@@ -9,7 +9,7 @@ import { useAmbience } from '../ui/backdrop.js';
 
 export function LoginScreen({ onDone }) {
   const el = h('div', 'screen login');
-  const ambience = useAmbience({ topLeft: '33301f', topRight: '1c1e22', bottomLeft: '202226', bottomRight: '2b2610' });
+  const ambience = useAmbience({ topLeft: '2e3036', topRight: '1c1e22', bottomLeft: '45360a', bottomRight: '1a1c1f' });
   const left = h('div', 'login-art', el);
   h('div', 'login-word', left).innerHTML = 'myple<b>x</b>';
   h('div', 'login-bar', left);
