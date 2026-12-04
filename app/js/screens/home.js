@@ -1,6 +1,6 @@
 // Home: hero for the focused item, nav bar, and Plex's home hubs as rows.
 // The last hub payload is cached so a cold start paints instantly.
-// Green has the server scan every library, then reloads the rows.
+// The nav bar's scan button has the server scan every library, then reloads the rows.
 import { h, setText, setTransform, toggleClass } from '../util/dom.js';
 import { Row } from '../ui/row.js';
 import { useAmbience, HeroArt } from '../ui/backdrop.js';
@@ -86,7 +86,7 @@ export function HomeScreen() {
     navTrack.innerHTML = '';
     navItems = [{ label: 'Home', id: 'home' }]
       .concat(sections.map(s => ({ label: s.title, id: 'section', section: s })))
-      .concat([{ label: 'Search', id: 'search', icon: icons.search }, { label: 'Settings', id: 'settings', icon: icons.gear }]);
+      .concat([{ label: 'Search', id: 'search', icon: icons.search }, { label: 'Scan libraries', id: 'scan', icon: icons.restart }, { label: 'Settings', id: 'settings', icon: icons.gear }]);
     navIndex = Math.min(navIndex, navItems.length - 1);
     navItems.forEach((n, i) => {
       if (n.icon && !navItems[i - 1].icon) h('i', 'nav-sep', navTrack);
@@ -227,6 +227,7 @@ export function HomeScreen() {
   function activateNav(n) {
     if (n.id === 'section') openLibrary(n.section);
     else if (n.id === 'search') openSearch();
+    else if (n.id === 'scan') scanLibraries(null).then(ok => { if (ok) load(); });
     else if (n.id === 'settings') openSettings();
   }
 
@@ -240,7 +241,6 @@ export function HomeScreen() {
       if (Date.now() - loadedAt > 5000) load();
     },
     onKey(action) {
-      if (action === 'green') { scanLibraries(null).then(ok => { if (ok) load(); }); return true; }
       if (zone === 'nav') {
         if (action === 'left') { navIndex = Math.max(0, navIndex - 1); renderNav(); return true; }
         if (action === 'right') { navIndex = Math.min(navItems.length - 1, navIndex + 1); renderNav(); return true; }

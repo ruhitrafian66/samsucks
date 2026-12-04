@@ -248,7 +248,14 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 }
 .lib-hint { position: absolute; top: 150px; right: 96px; font: 500 22px var(--body); color: var(--dim); }
 .key-red { display: inline-block; width: 18px; height: 18px; border-radius: 4px; background: #E5484D; vertical-align: -2px; }
-.key-green { display: inline-block; width: 18px; height: 18px; border-radius: 4px; background: #3DB95B; vertical-align: -2px; }
+.lib-scan {
+  position: absolute; top: 132px; right: 96px; height: 56px; padding: 0 28px 0 22px; border-radius: 28px;
+  display: flex; align-items: center; background: var(--cream); color: var(--bg);
+  font: 600 24px var(--body); opacity: 0; will-change: opacity;
+}
+.lib-scan svg { width: 26px; height: 26px; margin-right: 12px; }
+.library.on-scan .lib-scan { opacity: 1; }
+.library.on-scan .lib-hint, .library.on-scan .ring { opacity: 0; }
 .toast {
   position: absolute; left: 50%; bottom: 56px; z-index: 50; transform: translateX(-50%);
   padding: 16px 32px; border-radius: 12px; background: var(--raised); color: var(--cream);

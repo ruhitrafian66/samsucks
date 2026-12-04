@@ -1,8 +1,8 @@
 // A whole library as a virtualized poster grid, loaded page by page.
-// Yellow cycles the sort; red toggles unwatched-only; green has the server scan the
-// library's folders and then reloads the grid; CH▲/CH▼ jump by letter
+// Yellow cycles the sort; red toggles unwatched-only; CH▲/CH▼ jump by letter
 // (title sort) or by page. `filters` narrows it, e.g. { actor: id } for a cast member.
-import { h, setText } from '../util/dom.js';
+import { h, setText, toggleClass } from '../util/dom.js';
+import * as icons from '../ui/icons.js';
 import { Grid } from '../ui/grid.js';
 import { useAmbience } from '../ui/backdrop.js';
 import { session } from '../session.js';
@@ -31,7 +31,16 @@ export function LibraryScreen(section, { filters = null } = {}) {
   const sortEl = h('div', 'lib-sort', head);
   const focusInfo = h('div', 'lib-focus', el);
   const hint = h('div', 'lib-hint', el);
-  hint.innerHTML = '<i class="key-red"></i> Unwatched &nbsp;&nbsp; <i class="key-green"></i> Scan &nbsp;&nbsp; <i class="key-yellow"></i> Sort &nbsp;&nbsp; CH ▲▼ Jump';
+  hint.innerHTML = '<i class="key-red"></i> Unwatched &nbsp;&nbsp; <i class="key-yellow"></i> Sort &nbsp;&nbsp; CH ▲▼ Jump';
+  // Up from the top row of the grid brings this button in, focused; Down or Back puts it away.
+  const scanBtn = h('div', 'lib-scan', el);
+  scanBtn.innerHTML = icons.restart + '<span>Scan library for new files</span>';
+  let onScan = false;
+
+  function setOnScan(on) {
+    onScan = on;
+    toggleClass(el, 'on-scan', on);
+  }
 
   let sortIndex = 0;
   let unwatchedOnly = false;
@@ -153,16 +162,24 @@ export function LibraryScreen(section, { filters = null } = {}) {
     name: 'library',
     onShow() { ambience.restore(); },
     onKey(action) {
+      if (onScan) {
+        if (action === 'enter') { setOnScan(false); scan(); return true; }
+        if (action === 'down' || action === 'back') { setOnScan(false); return true; }
+        if (action === 'red' || action === 'yellow') setOnScan(false); // and on to the switch
+        else return true;
+      }
       switch (action) {
         case 'left': grid.move(-1, 0); return true;
         case 'right': grid.move(1, 0); return true;
-        case 'up': grid.move(0, -1); return true;
+        case 'up':
+          if (grid.index < grid.cols && !isFast()) setOnScan(true); // not while Up is held
+          else grid.move(0, -1);
+          return true;
         case 'down': grid.move(0, 1); return true;
         case 'pageup': jump(-1); return true;
         case 'pagedown': jump(1); return true;
         case 'enter': grid.select(); return true;
         case 'play': case 'playpause': if (grid.current()) playItem(grid.current()); return true;
-        case 'green': scan(); return true;
         case 'red': unwatchedOnly = !unwatchedOnly; reload(); return true;
         case 'yellow': sortIndex = (sortIndex + 1) % SORTS.length; reload(); return true;
         case 'back':
