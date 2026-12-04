@@ -34,7 +34,7 @@ export function LibraryScreen(section, { filters = null } = {}) {
   hint.innerHTML = '<i class="key-red"></i> Unwatched &nbsp;&nbsp; <i class="key-yellow"></i> Sort &nbsp;&nbsp; CH ▲▼ Jump';
   // Up from the top row of the grid brings this button in, focused; Down or Back puts it away.
   const scanBtn = h('div', 'lib-scan', el);
-  scanBtn.innerHTML = icons.restart + '<span>Scan library for new files</span>';
+  scanBtn.innerHTML = icons.refresh + '<span>Scan library for new files</span>';
   let onScan = false;
 
   function setOnScan(on) {

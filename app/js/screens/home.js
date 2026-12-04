@@ -86,7 +86,7 @@ export function HomeScreen() {
     navTrack.innerHTML = '';
     navItems = [{ label: 'Home', id: 'home' }]
       .concat(sections.map(s => ({ label: s.title, id: 'section', section: s })))
-      .concat([{ label: 'Search', id: 'search', icon: icons.search }, { label: 'Scan libraries', id: 'scan', icon: icons.restart }, { label: 'Settings', id: 'settings', icon: icons.gear }]);
+      .concat([{ label: 'Search', id: 'search', icon: icons.search }, { label: 'Scan libraries', id: 'scan', icon: icons.refresh }, { label: 'Settings', id: 'settings', icon: icons.gear }]);
     navIndex = Math.min(navIndex, navItems.length - 1);
     navItems.forEach((n, i) => {
       if (n.icon && !navItems[i - 1].icon) h('i', 'nav-sep', navTrack);
