@@ -10,6 +10,7 @@ import { error } from '../util/log.js';
 import { useAmbience, setLegacyGradients, legacyGradients } from '../ui/backdrop.js';
 import { subtitleLanguage, stepSubtitleLanguage } from '../util/languages.js';
 import * as store from '../util/store.js';
+import { scanLibraries } from '../scan.js';
 
 export function SettingsScreen() {
   const el = h('div', 'screen settings');
@@ -27,6 +28,7 @@ export function SettingsScreen() {
     items = [
       { label: 'Server', value: session.server ? session.server.name : '—', run: switchServer },
       { label: 'Signed in as', value: session.user ? session.user.title : '—', run: doSignOut, action: 'Sign out' },
+      { label: 'Scan all libraries for new files', value: 'Green key on Home', run: () => { scanLibraries(null); } },
       { label: 'Play next episode automatically', value: store.get('autoplayNext', true) ? 'On' : 'Off', run: () => { store.set('autoplayNext', !store.get('autoplayNext', true)); build(); } },
       { label: 'Subtitle search language', value: subtitleLanguage()[1], run: () => { stepSubtitleLanguage(1); build(); } },
       { label: 'Performance overlay', value: hudEnabled() ? 'On' : 'Off', run: () => { setHud(!hudEnabled()); build(); } },

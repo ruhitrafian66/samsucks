@@ -47,6 +47,19 @@ export class Server {
     return (mc.Directory || []).filter(d => d.type === 'movie' || d.type === 'show');
   }
 
+  // Every library as the server reports it right now (never cached): `refreshing` is true
+  // while a scan runs, and `scannedAt` moves when one ends.
+  async sectionStates() {
+    const mc = await this.get('/library/sections');
+    return mc.Directory || [];
+  }
+
+  // Start "Scan Library Files" for one library. The request returns at once; the scan
+  // runs on the server.
+  scanSection(sectionId) {
+    return request(this.uri + '/library/sections/' + sectionId + '/refresh', { token: this.token, raw: true });
+  }
+
   async hubs() {
     // Home shows attributes, Image (clear logos) and UltraBlurColors only. The child elements
     // left out here were three quarters of the response (84 KB down to 21 KB). The player and

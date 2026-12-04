@@ -1,5 +1,6 @@
 // A whole library as a virtualized poster grid, loaded page by page.
-// Yellow cycles the sort; red toggles unwatched-only; CH▲/CH▼ jump by letter
+// Yellow cycles the sort; red toggles unwatched-only; green has the server scan the
+// library's folders and then reloads the grid; CH▲/CH▼ jump by letter
 // (title sort) or by page. `filters` narrows it, e.g. { actor: id } for a cast member.
 import { h, setText } from '../util/dom.js';
 import { Grid } from '../ui/grid.js';
@@ -11,6 +12,7 @@ import { isFast } from '../input.js';
 import { openItem, playItem } from '../nav.js';
 import { error } from '../util/log.js';
 import { metaLine } from '../util/format.js';
+import { scanLibraries } from '../scan.js';
 
 const PAGE = 140;
 const SORTS = [
@@ -29,7 +31,7 @@ export function LibraryScreen(section, { filters = null } = {}) {
   const sortEl = h('div', 'lib-sort', head);
   const focusInfo = h('div', 'lib-focus', el);
   const hint = h('div', 'lib-hint', el);
-  hint.innerHTML = '<i class="key-red"></i> Unwatched &nbsp;&nbsp; <i class="key-yellow"></i> Sort &nbsp;&nbsp; CH ▲▼ Jump';
+  hint.innerHTML = '<i class="key-red"></i> Unwatched &nbsp;&nbsp; <i class="key-green"></i> Scan &nbsp;&nbsp; <i class="key-yellow"></i> Sort &nbsp;&nbsp; CH ▲▼ Jump';
 
   let sortIndex = 0;
   let unwatchedOnly = false;
@@ -37,6 +39,7 @@ export function LibraryScreen(section, { filters = null } = {}) {
   let items = [];
   let letters = [];          // [{ title: 'A', start: 0 }]
   let generation = 0;
+  let restoreIndex = 0;      // after a scan: put the focus back where it was
 
   const type = section.type === 'show' ? 2 : 1;
   const noun = section.type === 'show' ? 'show' : 'movie';
@@ -86,7 +89,11 @@ export function LibraryScreen(section, { filters = null } = {}) {
       setText(count, res.total + (unwatchedOnly ? ' unwatched ' : ' ') + noun + (res.total === 1 ? '' : 's'));
       if (grid.total !== res.total) grid.setTotal(res.total);
       else grid.refresh();
-      if (p === 0 && res.items[0]) grid.onFocus(grid.current());
+      if (p === 0 && restoreIndex) {
+        const i = restoreIndex;
+        restoreIndex = 0;
+        grid.focusIndex(i); // asks for that page itself if it is not page 0
+      } else if (p === 0 && res.items[0]) grid.onFocus(grid.current());
     } catch (e) {
       pages.delete(p);
       error('library page failed', section.title, p, e);
@@ -107,7 +114,8 @@ export function LibraryScreen(section, { filters = null } = {}) {
     } catch (e) { /* letter jump just won't work */ }
   }
 
-  function reload() {
+  function reload(keepIndex) {
+    restoreIndex = keepIndex ? grid.index : 0;
     generation++;
     pages = new Map();
     items = [];
@@ -121,6 +129,12 @@ export function LibraryScreen(section, { filters = null } = {}) {
     loadLetters();
   }
   reload();
+
+  async function scan() {
+    // A cast member's grid carries the person's name as its title; the scan is of the library.
+    const target = filters ? { key: section.key, title: 'this library' } : section;
+    if (await scanLibraries([target])) reload(true);
+  }
 
   function jump(dir) {
     if (letters.length) {
@@ -148,6 +162,7 @@ export function LibraryScreen(section, { filters = null } = {}) {
         case 'pagedown': jump(1); return true;
         case 'enter': grid.select(); return true;
         case 'play': case 'playpause': if (grid.current()) playItem(grid.current()); return true;
+        case 'green': scan(); return true;
         case 'red': unwatchedOnly = !unwatchedOnly; reload(); return true;
         case 'yellow': sortIndex = (sortIndex + 1) % SORTS.length; reload(); return true;
         case 'back':

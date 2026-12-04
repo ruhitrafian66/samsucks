@@ -1,5 +1,6 @@
 // Home: hero for the focused item, nav bar, and Plex's home hubs as rows.
 // The last hub payload is cached so a cold start paints instantly.
+// Green has the server scan every library, then reloads the rows.
 import { h, setText, setTransform, toggleClass } from '../util/dom.js';
 import { Row } from '../ui/row.js';
 import { useAmbience, HeroArt } from '../ui/backdrop.js';
@@ -10,6 +11,7 @@ import * as store from '../util/store.js';
 import * as icons from '../ui/icons.js';
 import { openItem, playItem, openLibrary, openSearch, openSettings } from '../nav.js';
 import { error, log } from '../util/log.js';
+import { scanLibraries } from '../scan.js';
 
 const ROWS_TOP = 600;
 const NAV_PAD = 80; // wider than the 64px edge fade in app.css
@@ -238,6 +240,7 @@ export function HomeScreen() {
       if (Date.now() - loadedAt > 5000) load();
     },
     onKey(action) {
+      if (action === 'green') { scanLibraries(null).then(ok => { if (ok) load(); }); return true; }
       if (zone === 'nav') {
         if (action === 'left') { navIndex = Math.max(0, navIndex - 1); renderNav(); return true; }
         if (action === 'right') { navIndex = Math.min(navItems.length - 1, navIndex + 1); renderNav(); return true; }

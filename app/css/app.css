@@ -248,6 +248,14 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 }
 .lib-hint { position: absolute; top: 150px; right: 96px; font: 500 22px var(--body); color: var(--dim); }
 .key-red { display: inline-block; width: 18px; height: 18px; border-radius: 4px; background: #E5484D; vertical-align: -2px; }
+.key-green { display: inline-block; width: 18px; height: 18px; border-radius: 4px; background: #3DB95B; vertical-align: -2px; }
+.toast {
+  position: absolute; left: 50%; bottom: 56px; z-index: 50; transform: translateX(-50%);
+  padding: 16px 32px; border-radius: 12px; background: var(--raised); color: var(--cream);
+  font: 500 26px var(--body); white-space: nowrap; opacity: 0; transition: opacity 0.2s;
+  will-change: opacity; pointer-events: none;
+}
+.toast.show { opacity: 1; }
 .key-yellow { display: inline-block; width: 18px; height: 18px; border-radius: 4px; background: #F5C518; vertical-align: -2px; }
 
 .grid { position: absolute; left: 88px; width: 1776px; overflow: hidden; }
