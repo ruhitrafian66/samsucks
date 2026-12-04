@@ -1,16 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <defs>
-    <radialGradient id="glow" cx="50%" cy="56%" r="60%">
-      <stop offset="0" stop-color="#232733"/>
-      <stop offset="1" stop-color="#0B0D12"/>
-    </radialGradient>
-  </defs>
-  <rect width="512" height="512" fill="url(#glow)"/>
-  <g stroke="#FFF7E6" stroke-linecap="round" fill="none">
-    <path d="M256 152 L178 66 M256 152 L334 66" stroke-width="22"/>
-  </g>
-  <circle cx="178" cy="66" r="19" fill="#FFF7E6"/>
-  <circle cx="334" cy="66" r="19" fill="#FFF7E6"/>
-  <rect x="78" y="152" width="356" height="272" rx="60" fill="#0B0D12" stroke="#FFF7E6" stroke-width="28"/>
-  <path d="M222 228 L222 348 L326 288 Z" fill="#FF4C42" stroke="#FF4C42" stroke-width="26" stroke-linejoin="round"/>
+  <!-- App icon. Needs Barlow Condensed 700 (app/fonts) to render as app/icon.png does. -->
+  <rect width="512" height="512" fill="#4B4E57"/>
+  <text x="256" y="315" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="158" letter-spacing="2" fill="#FFFFFF">MYPLE<tspan fill="#F5C518">X</tspan></text>
 </svg>
