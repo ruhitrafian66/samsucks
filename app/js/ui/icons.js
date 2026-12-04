@@ -15,5 +15,3 @@ const JUMP_ARC = '<path fill="none" stroke="currentColor" stroke-width="2" strok
 const jumpText = n => '<text x="12" y="15.4" text-anchor="middle" font-family="Inter, sans-serif" font-size="7" font-weight="700" fill="currentColor">' + n + '</text>';
 export const back10 = '<svg viewBox="0 0 24 24">' + JUMP_ARC + jumpText(10) + '</svg>';
 export const forward10 = '<svg viewBox="0 0 24 24"><g transform="translate(24 0) scale(-1 1)">' + JUMP_ARC + '</g>' + jumpText(10) + '</svg>';
-// Two arrows chasing each other round a circle: "scan the library again".
-export const refresh = '<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" d="M22 4.5v5.5h-5.5M2 19.5V14h5.5M4.3 9.5a8.3 8.3 0 0 1 13.7-3.1L22 10M2 14l4 3.6a8.3 8.3 0 0 0 13.7-3.1"/></svg>';
