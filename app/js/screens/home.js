@@ -49,7 +49,7 @@ export function HomeScreen() {
 
   const top = h('header', 'topbar', el);
   const brand = h('div', 'brand', top);
-  h('div', 'brand-word', brand).innerHTML = 'MYPLE<b>X</b>';
+  h('div', 'brand-word', brand).innerHTML = 'myple<b>x</b>';
   // The nav is a clip with a sliding track, so any number of libraries fits.
   const navEl = h('nav', 'nav', top);
   const navTrack = h('div', 'nav-track', navEl);

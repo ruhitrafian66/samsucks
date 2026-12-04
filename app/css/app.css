@@ -103,7 +103,7 @@ html.playing .ambience { display: none; }
   display: flex; align-items: center;
 }
 .brand { display: flex; align-items: center; flex-shrink: 0; }
-.brand-word { font: 700 60px/1 var(--display); letter-spacing: 0.02em; color: #fff; }
+.brand-word { font: 700 64px/1 var(--display); padding-bottom: 8px; letter-spacing: 0.02em; color: #fff; }
 .brand-word b, .login-word b { font-weight: 700; color: var(--accent); }
 
 /* A fixed clip with a sliding track: many libraries scroll instead of overflowing. */
@@ -477,7 +477,7 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 .login-art { position: absolute; left: 140px; top: 230px; }
 .login-art { width: 560px; height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .login-word { font: 700 170px/1 var(--display); letter-spacing: 0.02em; color: #fff; }
-.login-bar { width: 460px; height: 10px; margin-top: 24px; border-radius: 5px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 82%, var(--accent) 82%); }
+.login-bar { width: 460px; height: 10px; margin-top: 50px; border-radius: 5px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 82%, var(--accent) 82%); }
 .login-panel { position: absolute; left: 840px; top: 170px; width: 940px; }
 .login-title { font: 700 96px/1 var(--display); }
 .login-steps { margin-top: 28px; padding-left: 36px; font: 500 30px/1.7 var(--body); color: var(--dim); }

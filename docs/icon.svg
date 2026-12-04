@@ -10,7 +10,7 @@
     </linearGradient>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
-  <text x="257" y="298" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="158" letter-spacing="3" fill="#FFFFFF">MYPLE<tspan fill="url(#x)">X</tspan></text>
-  <rect x="41" y="341" width="430" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.14"/>
-  <rect x="394" y="341" width="77" height="10" rx="5" fill="#EBAF00"/>
+  <text x="257" y="298" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="164" letter-spacing="3" fill="#FFFFFF">myple<tspan fill="url(#x)">x</tspan></text>
+  <rect x="41" y="366" width="430" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.14"/>
+  <rect x="394" y="366" width="77" height="10" rx="5" fill="#EBAF00"/>
 </svg>

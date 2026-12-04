@@ -11,7 +11,7 @@ export function LoginScreen({ onDone }) {
   const el = h('div', 'screen login');
   const ambience = useAmbience({ topLeft: '33301f', topRight: '1c1e22', bottomLeft: '202226', bottomRight: '2b2610' });
   const left = h('div', 'login-art', el);
-  h('div', 'login-word', left).innerHTML = 'MYPLE<b>X</b>';
+  h('div', 'login-word', left).innerHTML = 'myple<b>x</b>';
   h('div', 'login-bar', left);
   const panel = h('div', 'login-panel', el);
   h('h1', 'login-title', panel).textContent = 'Sign in to Plex';
