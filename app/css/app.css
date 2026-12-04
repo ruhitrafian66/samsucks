@@ -15,12 +15,12 @@
  */
 
 :root {
-  --bg: #0B0D12;
-  --raised: #181B23;
-  --coral: #FF4C42;
-  --cream: #FFF7E6;
-  --dim: rgba(255, 247, 230, 0.62);
-  --faint: rgba(255, 247, 230, 0.10);
+  --bg: #1A1C1F;
+  --raised: #282B30;
+  --accent: #EBAF00;
+  --cream: #F5F5F5;
+  --dim: rgba(255, 255, 255, 0.62);
+  --faint: rgba(255, 255, 255, 0.10);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --display: 'Barlow Condensed', 'SamsungOneUI', sans-serif;
   --body: 'Inter', 'SamsungOneUI', sans-serif;
@@ -82,7 +82,7 @@ html.playing .ambience { display: none; }
   -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 42%), linear-gradient(to top, transparent 0%, #000 45%);
   -webkit-mask-composite: source-in;
 }
-.home-art .hero-fade { background: linear-gradient(180deg, rgba(11, 13, 18, 0.55) 0%, transparent 22%), linear-gradient(90deg, rgba(11, 13, 18, 0.5) 0%, transparent 40%); }
+.home-art .hero-fade { background: linear-gradient(180deg, rgba(26, 28, 31, 0.55) 0%, transparent 22%), linear-gradient(90deg, rgba(26, 28, 31, 0.5) 0%, transparent 40%); }
 
 .detail-art {
   left: 0; top: 0; width: 1920px; height: 1080px;
@@ -91,8 +91,8 @@ html.playing .ambience { display: none; }
   transition: opacity 400ms ease; will-change: opacity;
 }
 .detail-art .hero-fade {
-  background: linear-gradient(90deg, rgba(11, 13, 18, 0.82) 0%, rgba(11, 13, 18, 0.55) 38%, transparent 70%),
-    linear-gradient(0deg, rgba(11, 13, 18, 0.7) 0%, transparent 40%);
+  background: linear-gradient(90deg, rgba(26, 28, 31, 0.82) 0%, rgba(26, 28, 31, 0.55) 38%, transparent 70%),
+    linear-gradient(0deg, rgba(26, 28, 31, 0.7) 0%, transparent 40%);
 }
 .detail.shifted .detail-art { opacity: 0.35; }
 
@@ -103,13 +103,8 @@ html.playing .ambience { display: none; }
   display: flex; align-items: center;
 }
 .brand { display: flex; align-items: center; flex-shrink: 0; }
-.brand-mark { width: 81px; height: 84px; display: block; }
-.brand-text { margin-left: 16px; }
-.brand-wordmark { width: 206px; height: 44px; display: block; }
-.brand-by {
-  margin-top: 6px; padding-left: 2px;
-  font: 500 17px/1 var(--body); letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.86);
-}
+.brand-word { font: 700 60px/1 var(--display); letter-spacing: 0.02em; color: #fff; }
+.brand-word b, .login-word b { font-weight: 700; color: var(--accent); }
 
 /* A fixed clip with a sliding track: many libraries scroll instead of overflowing. */
 .nav {
@@ -130,16 +125,16 @@ html.playing .ambience { display: none; }
 }
 .nav-item span { display: block; padding-top: 1px; }
 .nav-item.current { color: var(--cream); }
-/* Current section: small coral dot under the label. */
+/* Current section: small accent dot under the label. */
 .nav-item.current::after {
   content: ''; position: absolute; left: 50%; bottom: -10px; width: 6px; height: 6px;
-  margin-left: -3px; border-radius: 3px; background: var(--coral);
+  margin-left: -3px; border-radius: 3px; background: var(--accent);
 }
 .nav-item.focus { background: var(--cream); color: var(--bg); }
 .nav-item.focus::after { display: none; }
 .nav-icon { width: 52px; padding: 0; }
 .nav-icon svg { width: 28px; height: 28px; display: block; }
-.nav-sep { width: 2px; height: 28px; margin: 0 14px 0 8px; border-radius: 1px; background: rgba(255, 247, 230, 0.18); }
+.nav-sep { width: 2px; height: 28px; margin: 0 14px 0 8px; border-radius: 1px; background: rgba(255, 255, 255, 0.18); }
 .topbar-who { margin-left: auto; flex-shrink: 0; font: 500 22px var(--body); color: var(--dim); white-space: nowrap; }
 
 /* ---------- home ---------- */
@@ -152,7 +147,7 @@ html.playing .ambience { display: none; }
 }
 .hero-meta { margin-top: 18px; font: 500 26px var(--body); color: var(--dim); white-space: nowrap; }
 .hero-summary {
-  margin-top: 16px; font: 400 25px/1.45 var(--body); color: rgba(255, 247, 230, 0.8);
+  margin-top: 16px; font: 400 25px/1.45 var(--body); color: rgba(255, 255, 255, 0.8);
   display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
   max-height: 109px;
 }
@@ -186,8 +181,8 @@ html.playing .ambience { display: none; }
 
 .ring {
   position: absolute; top: 4px; left: 0;
-  border: 5px solid var(--coral); border-radius: 16px;
-  box-shadow: 0 0 36px rgba(255, 76, 66, 0.45);
+  border: 5px solid var(--accent); border-radius: 16px;
+  box-shadow: 0 0 36px rgba(235, 175, 0, 0.45);
   opacity: 0; pointer-events: none;
   will-change: transform, opacity;
   transition: opacity 200ms ease, transform 220ms var(--ease);
@@ -212,13 +207,13 @@ html.playing .ambience { display: none; }
   position: absolute; left: 12px; right: 12px; bottom: 12px; height: 6px;
   border-radius: 3px; background: rgba(0, 0, 0, 0.6); overflow: hidden;
 }
-.tile-bar i { display: block; height: 100%; background: var(--coral); transform-origin: 0 0; }
+.tile-bar i { display: block; height: 100%; background: var(--accent); transform-origin: 0 0; }
 .tile-badge {
   position: absolute; top: 10px; right: 10px; min-width: 36px; height: 36px; padding: 0 10px;
-  border-radius: 18px; background: var(--coral); color: #fff;
+  border-radius: 18px; background: var(--accent); color: #fff;
   font: 700 20px/36px var(--body); text-align: center;
 }
-.tile-badge.done { background: rgba(11, 13, 18, 0.78); color: var(--cream); }
+.tile-badge.done { background: rgba(26, 28, 31, 0.78); color: var(--cream); }
 .tile-cap {
   margin-top: 14px; font: 600 22px var(--body); color: var(--cream);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -287,7 +282,7 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 .detail-tags { margin-top: 10px; height: 27px; font: 400 22px/27px var(--body); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1100px; }
 .detail-summary {
   margin-top: 22px; max-width: 980px; height: 156px;
-  font: 400 26px/1.5 var(--body); color: rgba(255, 247, 230, 0.82);
+  font: 400 26px/1.5 var(--body); color: rgba(255, 255, 255, 0.82);
   display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
 }
 .detail-tech { margin-top: 10px; height: 27px; font: 500 22px/27px var(--body); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 1100px; }
@@ -296,7 +291,7 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 .btn {
   display: inline-flex; align-items: center; vertical-align: top;
   height: 72px; padding: 0 34px; margin-right: 18px; border-radius: 36px;
-  background: rgba(255, 247, 230, 0.12); color: var(--cream);
+  background: rgba(255, 255, 255, 0.12); color: var(--cream);
   font: 600 26px var(--body); white-space: nowrap;
 }
 .btn svg { width: 28px; height: 28px; margin-right: 14px; }
@@ -331,10 +326,10 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
   position: absolute; bottom: 0; left: 0; width: 1920px; height: 400px;
   background: linear-gradient(0deg, rgba(0, 0, 0, 0.9), transparent);
 }
-.osd-bar { position: absolute; left: 96px; width: 1728px; bottom: 222px; height: 8px; border-radius: 4px; background: rgba(255, 247, 230, 0.25); }
+.osd-bar { position: absolute; left: 96px; width: 1728px; bottom: 222px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.25); }
 .osd-fill {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-  border-radius: 4px; background: var(--coral); transform-origin: 0 0; will-change: transform;
+  border-radius: 4px; background: var(--accent); transform-origin: 0 0; will-change: transform;
 }
 /* The knob only shows while the seek bar (not a button) has focus. */
 .osd-knob {
@@ -366,14 +361,14 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
   transition: transform 120ms var(--ease); will-change: transform;
 }
 .osd-btn svg { width: 40px; height: 40px; display: block; }
-.osd-btn-play { width: 96px; height: 96px; padding: 24px; border-radius: 48px; background: rgba(255, 247, 230, 0.14); }
+.osd-btn-play { width: 96px; height: 96px; padding: 24px; border-radius: 48px; background: rgba(255, 255, 255, 0.14); }
 .osd-btn-play svg { width: 48px; height: 48px; }
 .osd-btn.disabled { opacity: 0.28; }
 .osd-btn.focus { background: var(--cream); color: var(--bg); transform: scale(1.12); }
 
 .spinner {
   display: none; position: absolute; left: 912px; top: 492px; width: 96px; height: 96px;
-  border-radius: 50%; border: 6px solid rgba(255, 247, 230, 0.18); border-top-color: var(--coral);
+  border-radius: 50%; border: 6px solid rgba(255, 255, 255, 0.18); border-top-color: var(--accent);
   animation: spin 0.9s linear infinite; will-change: transform;
 }
 .spinner.on { display: block; }
@@ -402,18 +397,18 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 .tracks {
   position: absolute; right: 0; top: 0; width: 1320px; height: 1080px;
   padding: 110px 72px; display: flex;
-  background: rgba(11, 13, 18, 0.94);
+  background: rgba(26, 28, 31, 0.94);
 }
 .tracks-col { flex: 1; margin-right: 32px; overflow: hidden; }
 .tracks-head { display: flex; align-items: center; margin-bottom: 24px; font: 600 24px var(--body); color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
 .tracks-head svg { width: 30px; height: 30px; margin-right: 12px; }
 .tracks-opt {
   padding: 16px 22px; margin-bottom: 6px; border-radius: 14px;
-  font: 500 25px var(--body); color: rgba(255, 247, 230, 0.75);
+  font: 500 25px var(--body); color: rgba(255, 255, 255, 0.75);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tracks-opt.on { color: var(--cream); }
-.tracks-opt.on::before { content: '✓  '; color: var(--coral); }
+.tracks-opt.on::before { content: '✓  '; color: var(--accent); }
 .tracks-opt.focus { background: var(--cream); color: var(--bg); }
 /* A long column shows a window of its options (TRACK_ROWS in player.js); these say how many
    more lie above and below it. Each keeps its place when it has nothing to say, and the upper
@@ -453,11 +448,11 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 .upnext-card { position: absolute; left: 96px; bottom: 96px; width: 1728px; height: 315px; }
 .upnext-thumb { position: absolute; left: 0; top: 0; width: 560px; height: 315px; border-radius: 16px; overflow: hidden; background: var(--raised); }
 .upnext-thumb img { width: 560px; height: 315px; display: block; }
-.upnext-bar { display: none; position: absolute; left: 0; bottom: 0; width: 560px; height: 8px; background: rgba(255, 247, 230, 0.25); }
+.upnext-bar { display: none; position: absolute; left: 0; bottom: 0; width: 560px; height: 8px; background: rgba(255, 255, 255, 0.25); }
 .counting .upnext-bar { display: block; }
-.upnext-fill { width: 100%; height: 100%; background: var(--coral); transform-origin: 0 0; transform: scaleX(0); transition: transform 1s linear; will-change: transform; }
+.upnext-fill { width: 100%; height: 100%; background: var(--accent); transform-origin: 0 0; transform: scaleX(0); transition: transform 1s linear; will-change: transform; }
 .upnext-body { position: absolute; left: 608px; top: 0; width: 1120px; height: 315px; }
-.upnext-label { font: 700 22px var(--body); color: var(--coral); letter-spacing: 0.08em; text-transform: uppercase; }
+.upnext-label { font: 700 22px var(--body); color: var(--accent); letter-spacing: 0.08em; text-transform: uppercase; }
 .upnext-show { margin-top: 10px; font: 500 26px var(--body); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upnext-title { margin-top: 6px; font: 700 52px/1.1 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .upnext-summary {
@@ -467,7 +462,7 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 .upnext-buttons { position: absolute; left: 0; bottom: 0; display: flex; }
 .upnext-btn {
   display: flex; align-items: center; height: 72px; padding: 0 36px; margin-right: 20px; border-radius: 36px;
-  background: rgba(255, 247, 230, 0.14); font: 600 26px var(--body); color: var(--cream);
+  background: rgba(255, 255, 255, 0.14); font: 600 26px var(--body); color: var(--cream);
 }
 .upnext-btn svg { width: 28px; height: 28px; margin-right: 12px; }
 .upnext-btn.focus { background: var(--cream); color: var(--bg); }
@@ -480,12 +475,14 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 /* ---------- login / picker / settings ---------- */
 
 .login-art { position: absolute; left: 140px; top: 230px; }
-.login-art img { width: 560px; height: 560px; display: block; }
+.login-art { width: 560px; height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.login-word { font: 700 170px/1 var(--display); letter-spacing: 0.02em; color: #fff; }
+.login-bar { width: 460px; height: 10px; margin-top: 24px; border-radius: 5px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.14) 82%, var(--accent) 82%); }
 .login-panel { position: absolute; left: 840px; top: 170px; width: 940px; }
 .login-title { font: 700 96px/1 var(--display); }
 .login-steps { margin-top: 28px; padding-left: 36px; font: 500 30px/1.7 var(--body); color: var(--dim); }
 .login-steps b { color: var(--cream); }
-.login-code { margin: 14px 0 36px; font: 700 160px/1 var(--display); letter-spacing: 0.16em; color: var(--coral); height: 160px; }
+.login-code { margin: 14px 0 36px; font: 700 160px/1 var(--display); letter-spacing: 0.16em; color: var(--accent); height: 160px; }
 .login-qr { display: flex; align-items: center; }
 .login-qr-box { width: 200px; height: 200px; padding: 14px; border-radius: 16px; background: #fff; }
 .login-qr-box svg { width: 100%; height: 100%; display: block; }
@@ -501,32 +498,32 @@ html.fast .row-track, html.fast .rows-track, html.fast .grid-track, html.fast .r
 }
 .btn-wide span { font: 600 32px var(--body); }
 .btn-wide small { margin-top: 6px; font: 500 22px var(--body); color: var(--dim); }
-.btn-wide.focus small { color: rgba(11, 13, 18, 0.65); }
+.btn-wide.focus small { color: rgba(26, 28, 31, 0.65); }
 
 .setting {
   display: flex; justify-content: space-between; align-items: center;
   height: 96px; padding: 0 36px; margin-bottom: 14px; border-radius: 20px;
-  background: rgba(255, 247, 230, 0.06); font: 600 28px var(--body);
+  background: rgba(255, 255, 255, 0.06); font: 600 28px var(--body);
 }
 .setting-value { color: var(--dim); font-weight: 500; }
 .setting.focus { background: var(--cream); color: var(--bg); }
-.setting.focus .setting-value { color: rgba(11, 13, 18, 0.65); }
+.setting.focus .setting-value { color: rgba(26, 28, 31, 0.65); }
 .settings-foot { position: absolute; left: 160px; bottom: 64px; font: 500 20px var(--body); color: var(--dim); }
 
 /* ---------- search ---------- */
 
 .search-bar {
   position: absolute; top: 64px; left: 96px; right: 96px; height: 96px; padding: 0 36px;
-  border-radius: 48px; background: rgba(255, 247, 230, 0.08);
+  border-radius: 48px; background: rgba(255, 255, 255, 0.08);
   display: flex; align-items: center;
 }
-.search.in-input .search-bar { box-shadow: 0 0 0 4px var(--coral); }
+.search.in-input .search-bar { box-shadow: 0 0 0 4px var(--accent); }
 .search-icon svg { width: 40px; height: 40px; display: block; color: var(--dim); }
 .search-input {
   flex: 1; margin-left: 22px; border: 0; outline: 0; background: transparent;
   color: var(--cream); font: 500 38px var(--body);
 }
-.search-input::placeholder { color: rgba(255, 247, 230, 0.4); }
+.search-input::placeholder { color: rgba(255, 255, 255, 0.4); }
 .search-status { position: absolute; top: 196px; left: 96px; font: 500 26px var(--body); color: var(--dim); }
 .search-rows { position: absolute; top: 230px; left: 0; width: 1920px; bottom: 0; overflow: hidden; }
 

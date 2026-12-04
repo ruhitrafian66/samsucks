@@ -53,7 +53,7 @@ function legacyGradient(colors) {
   const c = colors || FALLBACK;
   return ['topLeft 0% 0%', 'topRight 100% 0%', 'bottomLeft 0% 100%', 'bottomRight 100% 100%']
     .map(s => { const [k, x, y] = s.split(' '); return 'radial-gradient(ellipse at ' + x + ' ' + y + ', #' + c[k] + ' 0%, transparent 70%)'; })
-    .join(',') + ',#0B0D12';
+    .join(',') + ',#1A1C1F';
 }
 
 class Ambience {

@@ -1,5 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <!-- App icon. Needs Barlow Condensed 700 (app/fonts) to render as app/icon.png does. -->
-  <rect width="512" height="512" fill="#4B4E57"/>
-  <text x="256" y="315" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="158" letter-spacing="2" fill="#FFFFFF">MYPLE<tspan fill="#F5C518">X</tspan></text>
+  <!-- App icon. Needs Barlow Condensed 700 (app/fonts) to render as app/icon.png does;
+       the PNG also has a soft shadow under the letters. -->
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%">
+      <stop offset="0" stop-color="#33373D"/><stop offset="0.55" stop-color="#212428"/><stop offset="1" stop-color="#141517"/>
+    </radialGradient>
+    <linearGradient id="x" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD23F"/><stop offset="0.6" stop-color="#EBAF00"/><stop offset="1" stop-color="#D99400"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <text x="257" y="298" text-anchor="middle" font-family="'Barlow Condensed', sans-serif" font-weight="700" font-size="158" letter-spacing="3" fill="#FFFFFF">MYPLE<tspan fill="url(#x)">X</tspan></text>
+  <rect x="41" y="341" width="430" height="10" rx="5" fill="#FFFFFF" fill-opacity="0.14"/>
+  <rect x="394" y="341" width="77" height="10" rx="5" fill="#EBAF00"/>
 </svg>
