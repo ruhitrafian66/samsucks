@@ -15,6 +15,7 @@ import { request } from '../plex/client.js';
 import { parseSubtitles, CueTrack } from '../player/subtitles.js';
 import { subtitleLanguage, stepSubtitleLanguage } from '../util/languages.js';
 import * as store from '../util/store.js';
+import { toast } from '../ui/toast.js';
 
 // What a 2022 Samsung (Tizen 6.5) decodes natively. No DTS on 2018+ models.
 const DIRECT = {
@@ -44,6 +45,11 @@ const MARKER_LABEL = { intro: 'Skip Intro', credits: 'Skip Credits', commercial:
 const SUB_SIZES = [['small', 'Small'], ['medium', 'Medium'], ['large', 'Large'], ['xlarge', 'Extra large']];
 const DELAY_STEP_MS = 500;
 const FILE_OPTS_KEPT = 100;
+// Playback speeds, in the order OK steps through them. Every speed but 1 plays through Media
+// Source Extensions (see mseBackend), the way the YouTube app does; AVPlay has whole-number
+// trick play only.
+const SPEEDS = [1, 1.1, 1.2, 1.25, 1.5, 1.75, 2, 0.5, 0.75];
+const SPEED_COMMIT_MS = 1200;   // a speed that needs the other player waits this long for another press
 
 // Per-file playback choices (how to play it, subtitle timing), remembered by ratingKey.
 function loadFileOpts(key) {
@@ -245,12 +251,15 @@ export function PlayerScreen(initial, { offset = null } = {}) {
   let startTook = 0;        // ms from open() to play() for the stream that is playing
   let stalls = 0;           // times the picture stopped to buffer after it had started
   let serverSays = '';      // what the server does with each stream of a converted file
+  let speed = 1;            // playback speed; starts at 1 for every file
+  let speedTimer = 0;
+  let playerKind = 'native';   // 'native' (AVPlay, or <video> in a browser) | 'mse'
   const fileOpts = loadFileOpts(initial.ratingKey);
   el.classList.add('subs-' + SUB_SIZES[subSizeIndex()][0]);
   subs.style.opacity = subOpacity() / 100;
   const playSession = uuid();
 
-  const player = createPlayer(stage, {
+  const listener = {
     onTime(ms) {
       if (!started) return;
       position = base + ms;
@@ -270,7 +279,8 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       setText(subs, cleanSubtitle(text));
       if (ms > 0) subTimer = setTimeout(() => setText(subs, ''), ms);
     },
-  });
+  };
+  let player = createPlayer(stage, listener, playerKind);
 
   // --- OSD --------------------------------------------------------------
 
@@ -284,12 +294,12 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       lastText = now;
       setText(tNow, clock(ms));
       setText(tLeft, '−' + clock(duration - ms));
-      const ends = new Date(now + (duration - ms));
+      const ends = new Date(now + (duration - ms) / speed);
       let hh = ends.getHours();
       const ampm = hh >= 12 ? 'PM' : 'AM';
       hh = hh % 12 || 12;
       const mm = ends.getMinutes();
-      setText(tInfo, 'Ends at ' + hh + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ampm);
+      setText(tInfo, 'Ends at ' + hh + ':' + (mm < 10 ? '0' : '') + mm + ' ' + ampm + (speed === 1 ? '' : '   ·   ' + speed + '×'));
     }
   }
 
@@ -450,6 +460,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
 
   // What we'd do left to ourselves; the per-file "Playback" setting can override it.
   function decideMode() {
+    if (speed !== 1) return 'dash';
     if (fileOpts.mode === 'direct' || fileOpts.mode === 'hls') return fileOpts.mode;
     return autoMode();
   }
@@ -471,11 +482,20 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     toggleClass(spinner, 'on', true);
     errorEl.classList.add('hidden');
     let url;
+    // A speed other than 1 plays in the Media Source player, everything else in the normal one.
+    const kind = mode === 'dash' ? 'mse' : 'native';
+    if (kind !== playerKind) {
+      player.destroy();   // first: the two share the TV's one video decoder
+      player = createPlayer(stage, listener, kind);
+      playerKind = kind;
+      setText(subs, '');   // whatever the other player last drew
+    }
     if (mode === 'direct') {
       base = 0;
       url = server.url(part.key);
     } else {
-      base = atMs;
+      // An HLS stream starts at 0 wherever it was asked to begin; DASH keeps the file's times.
+      base = mode === 'dash' ? 0 : atMs;
       if (isEmbeddedText(subStream)) {
         const twin = sidecarTwin(part, subStream);
         if (twin) {
@@ -484,14 +504,16 @@ export function PlayerScreen(initial, { offset = null } = {}) {
         }
       }
       // Burn in only what we can't draw ourselves (image subs, embedded text).
-      const burn = subStream && !isSidecarText(subStream);
+      // At another speed nothing is burned in: the request would be refused anyway.
+      const burn = subStream && !isSidecarText(subStream) && mode === 'hls';
+      if (mode === 'dash' && subStream && !isSidecarText(subStream)) warn('no subtitles at this speed: only external subtitle files can be drawn');
       const build = (withSubs) => server.transcodeUrl(item, {
-        session: playSession, offsetMs: atMs,
+        session: playSession, offsetMs: atMs, protocol: mode,
         audioStreamID: audioStream && audioStream.id,
         subtitleStreamID: withSubs ? subStream.id : undefined,
       });
       // PMS 1.42+ rejects start.m3u8 unless a decision was made for the session first.
-      const decide = async () => (await request(url.replace('/start.m3u8', '/decision'))).MediaContainer || {};
+      const decide = async () => (await request(url.replace(/\/start\.(m3u8|mpd)\?/, '/decision?'))).MediaContainer || {};
       url = build(burn);
       let mc = await decide();
       // Burning subtitles means re-encoding the video. A server that can only remux refuses
@@ -509,7 +531,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     // once, there, rather than at 0:00 during prepare and a second time after a seek.
     const startSet = player.open(url, {
       uhd: media.videoResolution === '4k' && supports4K(),
-      startMs: useStart && mode === 'direct' ? atMs : 0,
+      startMs: mode === 'dash' || (useStart && mode === 'direct') ? atMs : 0,
     });
     try {
       // The start position is new to this TV, so a prepare that it stalls is not waited on for ever.
@@ -540,6 +562,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     }
     syncSidecar();
     player.play();
+    if (mode === 'dash') player.setRate(speed);
     paused = false;
     started = true;
     position = atMs;
@@ -625,7 +648,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     const name = subtitleLabel(subStream);
     if (isSidecarText(subStream)) return name + ' · drawn by the app' + (fileOpts.delay ? ' · delay ' + delayLabel(fileOpts.delay) : '');
     if (mode === 'direct') return name + ' · drawn by ' + (isEmbeddedText(subStream) ? 'AVPlay' : 'nobody (not text)');
-    return name + ' · asked of the server';
+    return name + (mode === 'dash' ? ' · not shown at this speed' : ' · asked of the server');
   }
 
   function statsText() {
@@ -639,9 +662,10 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     add('File', join([name.length > 64 ? name.slice(0, 63) + '…' : name]));
     add('Container', join([media.container, part.size ? (part.size / 1073741824).toFixed(2) + ' GB' : '',
       media.bitrate ? bitrateLabel(media.bitrate) + ' total' : '']));
-    add('Playback', join([mode === 'direct' ? 'Direct play' : 'Convert (HLS)',
+    add('Playback', join([mode === 'direct' ? 'Direct play' : mode === 'dash' ? 'Convert (DASH)' : 'Convert (HLS)',
       fileOpts.mode === 'auto' ? (triedFallback ? 'after direct play failed' : 'auto') : 'forced', live.backend + ' ' + live.state]));
-    if (mode === 'hls') add('Server', serverSays);
+    if (mode !== 'direct') add('Server', serverSays);
+    if (speed !== 1) add('Speed', join([speed + '× asked', live.rate != null ? live.rate + '× in the player' : '']));
     if (v) {
       add('Video', join([(v.codec || '').toUpperCase() + (v.profile ? ' ' + v.profile : ''), v.width ? v.width + '×' + v.height : '',
         v.frameRate ? v.frameRate + ' fps' : '', v.bitDepth ? v.bitDepth + ' bit' : '', v.chromaSubsampling,
@@ -666,7 +690,8 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       live.aheadMs != null ? (live.aheadMs / 1000).toFixed(1) + ' s buffered' : '']));
     add('Health', join([startTook ? 'started in ' + startTook + ' ms' : '', stalls + (stalls === 1 ? ' stall' : ' stalls'),
       live.frames ? live.frames.dropped + ' of ' + live.frames.total + ' frames dropped' : '',
-      live.bandwidth && live.bandwidth !== '0' ? 'bandwidth ' + live.bandwidth : '']));
+      live.bandwidth && live.bandwidth !== '0' ? 'bandwidth ' + live.bandwidth : '',
+      live.quotaHits ? 'buffer full ' + live.quotaHits + ' times' : '']));
     return rows.join('\n');
   }
 
@@ -743,6 +768,17 @@ export function PlayerScreen(initial, { offset = null } = {}) {
 
   function failed(msg) {
     if (!alive) return;
+    if (mode === 'dash') {
+      // The speed route did not work for this file: go back to normal playback at speed 1.
+      warn('playback at ' + speed + '× failed (' + msg + '), back to normal speed');
+      toast('Playback speed is not available for this file');
+      speed = 1;
+      clearTimeout(speedTimer);
+      session.server.stopTranscode(playSession);
+      mode = decideMode();
+      open(position).catch(e => failed(e.message));
+      return;
+    }
     if (mode === 'direct' && !triedFallback && media && fileOpts.mode !== 'direct') {
       // The file looked direct-playable but the TV choked: let Plex convert it.
       warn('direct play failed (' + msg + '), falling back to HLS');
@@ -806,7 +842,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     toggleClass(el, 'seeking', false);
     showOsd();
     try {
-      if (mode === 'direct') {
+      if (mode !== 'hls') {
         toggleClass(spinner, 'on', true);
         await player.seek(target);
         toggleClass(spinner, 'on', false);
@@ -858,6 +894,7 @@ export function PlayerScreen(initial, { offset = null } = {}) {
       { label: 'Auto (' + auto + ')', playMode: 'auto', on: fileOpts.mode === 'auto' },
       { label: 'Force direct play', playMode: 'direct', on: fileOpts.mode === 'direct' },
       { label: 'Force convert', playMode: 'hls', on: fileOpts.mode === 'hls' },
+      { label: 'Speed  ' + speed + '×' + (speed === 1 ? '' : '  ·  stereo sound'), speed: true },
       { label: 'Subtitles later  +0.5s', delayBy: DELAY_STEP_MS },
       { label: 'Subtitles earlier  −0.5s', delayBy: -DELAY_STEP_MS },
       { label: 'Subtitle delay  ' + delayLabel(fileOpts.delay) + (fileOpts.delay ? '  ·  reset' : ''), delayBy: 0 },
@@ -874,8 +911,31 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     saveFileOpts(item.ratingKey, fileOpts);
     const wanted = decideMode();
     if (wanted === mode && errorEl.classList.contains('hidden')) return;
-    if (mode === 'hls') session.server.stopTranscode(playSession);
+    if (mode !== 'direct') session.server.stopTranscode(playSession);
     log('playback mode for this file:', m, '->', wanted);
+    mode = wanted;
+    triedFallback = false;
+    open(position).catch(e => failed(e.message));
+  }
+
+  // OK on "Speed" steps to the next speed. Between two speeds of the Media Source player
+  // the change is immediate. To or from speed 1 the stream is opened again in the other
+  // player, so that waits until the presses stop.
+  function stepSpeed() {
+    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    clearTimeout(speedTimer);
+    if (mode === 'dash' && started) player.setRate(speed);
+    if (decideMode() !== mode) speedTimer = setTimeout(applySpeed, SPEED_COMMIT_MS);
+    lastText = 0;   // the "Ends at" text depends on the speed
+  }
+
+  async function applySpeed() {
+    const wanted = decideMode();
+    if (!alive || ended || !part || wanted === mode) return;
+    log('playback speed ' + speed + '×: ' + mode + ' -> ' + wanted);
+    // One converter session at a time: end the old one before the new request.
+    if (mode !== 'direct') await session.server.stopTranscode(playSession);
+    if (!alive || ended || decideMode() !== wanted) return;
     mode = wanted;
     triedFallback = false;
     open(position).catch(e => failed(e.message));
@@ -884,7 +944,9 @@ export function PlayerScreen(initial, { offset = null } = {}) {
   // These keep the panel open so they can be pressed repeatedly.
   function choosePlayback(opt) {
     if (opt.playMode) { setPlayMode(opt.playMode); return; }
-    if (opt.delayBy != null) {
+    if (opt.speed) {
+      stepSpeed();
+    } else if (opt.delayBy != null) {
       fileOpts.delay = opt.delayBy ? Math.max(-60000, Math.min(60000, fileOpts.delay + opt.delayBy)) : 0;
       saveFileOpts(item.ratingKey, fileOpts);
       drawCue();   // at once, also in a pause, so the new timing can be judged against the picture
@@ -1087,14 +1149,14 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     if (wanted === 'direct' && mode === 'direct') {
       queueTracks();
       syncSidecar();
-    } else if (mode === 'hls' && wanted === 'hls' && col === 1 && isSidecarText(subStream)) {
+    } else if (mode !== 'direct' && wanted === mode && col === 1 && isSidecarText(subStream)) {
       syncSidecar();
     } else {
       mode = wanted;
       triedFallback = false;
       // A converted stream carries whichever audio the server has saved for this file,
       // so the new choice has to be saved before the stream is requested again.
-      if (wanted === 'hls') await saved;
+      if (wanted !== 'direct') await saved;
       if (!alive) return;
       await open(position).catch(e => failed(e.message));
     }
@@ -1276,8 +1338,9 @@ export function PlayerScreen(initial, { offset = null } = {}) {
     clearInterval(upnextTimer);
     clearInterval(cueTimer);
     clearInterval(statsTimer);
+    clearTimeout(speedTimer);
     player.destroy();
-    if (mode === 'hls') session.server.stopTranscode(playSession);
+    if (mode !== 'direct') session.server.stopTranscode(playSession);
     document.documentElement.classList.remove('playing');
     setScreenSaver(true);
     document.removeEventListener('visibilitychange', onVisibility);

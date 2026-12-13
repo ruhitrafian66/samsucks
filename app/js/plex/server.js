@@ -158,17 +158,24 @@ export class Server {
   // possible; only the audio (e.g. DTS) or container gets converted.
   // maxBitrate: a cap below the file's peak makes PMS re-encode the video to fit, which a
   // remux-only server refuses (4K remuxes peak well above 100 Mbps), so on the LAN keep it out of the way.
-  transcodeUrl(item, { session, offsetMs = 0, mediaIndex = 0, maxBitrate = 1000000, resolution = '3840x2160', audioStreamID, subtitleStreamID } = {}) {
-    const extra = [
+  // protocol 'dash' is for the Media Source Extensions player (playback speed): fragmented
+  // MP4 with the video copied and the audio as stereo AAC, the combination the YouTube app
+  // feeds the same pipeline. The Samsung profile has no DASH target, so one is added.
+  transcodeUrl(item, { session, protocol = 'hls', offsetMs = 0, mediaIndex = 0, maxBitrate = 1000000, resolution = '3840x2160', audioStreamID, subtitleStreamID } = {}) {
+    const dash = protocol === 'dash';
+    const extra = (dash ? [
+      'add-transcode-target(type=videoProfile&context=streaming&protocol=dash&container=mp4&videoCodec=h264,hevc&audioCodec=aac)',
+      'add-limitation(scope=videoAudioCodec&scopeName=aac&type=upperBound&name=audio.channels&value=2)',
+    ] : [
       // The generic profile already has an HLS target, so add-transcode-target is rejected
       // ("video transcode target already exists") and HEVC could never be remuxed. Append instead.
       'append-transcode-target-codec(type=videoProfile&context=streaming&protocol=hls&videoCodec=hevc)',
       'add-direct-play-profile(type=videoProfile&container=mp4,mkv&videoCodec=h264,hevc&audioCodec=aac,ac3,eac3)',
-    ].join('+');
-    return withQuery(this.uri + '/video/:/transcode/universal/start.m3u8', Object.assign({}, identity(), {
+    ]).join('+');
+    return withQuery(this.uri + '/video/:/transcode/universal/start.' + (dash ? 'mpd' : 'm3u8'), Object.assign({}, identity(), {
       path: '/library/metadata/' + item.ratingKey,
       mediaIndex, partIndex: 0,
-      protocol: 'hls', fastSeek: 1,
+      protocol, fastSeek: 1,
       directPlay: 0, directStream: 1, directStreamAudio: 1,
       offset: Math.floor(offsetMs / 1000),
       videoQuality: 100, videoResolution: resolution, maxVideoBitrate: maxBitrate,

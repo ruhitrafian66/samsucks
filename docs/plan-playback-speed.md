@@ -1,6 +1,16 @@
 # Plan: playback speed (1× / 1.1× / 1.2×)
 
-Status: planned, not started. Target TV: Samsung QE65Q70A (2021, Tizen 6.0, Chromium 76).
+Status: **superseded on 2026-12-13.** The approach below (a `<video>` with a URL as its source) was tried on the TV on 2026-11-19 and had no sound at 1.1× and 1.2×. The feature is now built another way, the way the YouTube TV app does it: see "What was built" directly below. The rest of this file is the old plan, kept for reference.
+
+## What was built (2026-12-13)
+
+- The YouTube TV app is a web app that feeds its media through Media Source Extensions (MSE) and sets `playbackRate` on the `<video>`. YouTube's device requirements make every certified TV support rates 0.25 to 2 on that path. A `<video>` with a URL goes through a different pipeline of the TV, which is the one that goes silent (jellyfin-tizen issue #117, same symptom; a YouTube wrapper app on the same TVs keeps its sound).
+- `mseBackend` in `app/js/platform/player.js` does the same: it asks Plex for a DASH stream (`protocol=dash`, fragmented MP4, video copied, audio stereo AAC), fetches the segments itself, appends them to SourceBuffers and sets `playbackRate`.
+- Player screen: Playback column, "Speed". OK steps through 1, 1.1, 1.2, 1.25, 1.5, 1.75, 2, 0.5, 0.75. Speed 1 plays as before (AVPlay); any other speed reopens the stream in the MSE player (`mode === 'dash'`). The speed starts at 1 for every file. If the MSE path fails, playback returns to speed 1 with a message.
+- Limits: stereo sound at other speeds; subtitles only from external files (embedded tracks are not shown); H.264 and HEVC video only.
+- Checked in desktop Chrome against the real Plex server (H.264 and HEVC, 1.5× to 2×, seeks, end of file, return to 1×). **Not yet checked on the TV**, which alone can show whether the sound stays, and whether 4K HDR looks right through MSE.
+
+Target TV: Samsung QE65Q70A (2021, Tizen 6.0, Chromium 76).
 
 ## The constraint
 
