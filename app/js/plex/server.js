@@ -180,7 +180,10 @@ export class Server {
       offset: Math.floor(offsetMs / 1000),
       videoQuality: 100, videoResolution: resolution, maxVideoBitrate: maxBitrate,
       subtitles: subtitleStreamID ? 'burn' : 'none', subtitleSize: 100,
-      audioBoost: 100, location: 'lan', copyts: 1,
+      // The mix down to stereo is scaled so that it can never clip, which makes it clearly
+      // quieter than the 5.1 track. 150 lets the server keep 5 dB more of the level (read from
+      // the converter's arguments on the real server: 100 -> 0 dB, 200 -> 10 dB).
+      audioBoost: dash ? 150 : 100, location: 'lan', copyts: 1,
       session, 'X-Plex-Session-Identifier': session,
       'X-Plex-Client-Profile-Extra': extra,
       'X-Plex-Token': this.token,
